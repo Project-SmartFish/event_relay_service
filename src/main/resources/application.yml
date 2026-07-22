@@ -1,0 +1,71 @@
+spring:
+  application:
+    name: smartfish-event-relay-service
+
+  datasource:
+    url: ${OUTBOX_DATABASE_URL}
+    username: ${OUTBOX_DATABASE_USER}
+    password: ${OUTBOX_DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      pool-name: SmartFishRelayPool
+      maximum-pool-size: ${OUTBOX_DATABASE_POOL_SIZE}
+      minimum-idle: 1
+      connection-timeout: 5000
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+    producer:
+      client-id: ${KAFKA_CLIENT_ID}
+      acks: all
+      key-serializer: >
+        org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: >
+        org.apache.kafka.common.serialization.StringSerializer
+
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 120000
+        request.timeout.ms: 30000
+        retry.backoff.ms: 250
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+smartfish:
+  relay:
+    batch-size: ${RELAY_BATCH_SIZE}
+    worker-id: ${RELAY_WORKER_ID}
+    poll-delay: ${RELAY_POLL_DELAY}
+    claim-timeout: ${RELAY_CLAIM_TIMEOUT}
+    send-timeout: ${RELAY_SEND_TIMEOUT}
+    max-attempts: ${RELAY_MAX_ATTEMPTS}
+    initial-backoff: ${RELAY_INITIAL_BACKOFF}
+    max-backoff: ${RELAY_MAX_BACKOFF}
+
+server:
+  port: ${SERVER_PORT}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+
+logging:
+  level:
+    root: INFO
+    br.com.smartfish.eventrelay: ${APP_LOG_LEVEL}
